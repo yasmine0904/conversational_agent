@@ -1,6 +1,7 @@
 import requests
 from agno.tools import Toolkit
 
+
 class WeatherToolkit(Toolkit):
     def __init__(self):
         super().__init__(name="weather_toolkit")
@@ -29,17 +30,17 @@ class WeatherToolkit(Toolkit):
             # Étape A : Géocodage (Ville -> Coordonnées)
             geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={location}&count=1&language=fr&format=json"
             geo_response = requests.get(geo_url).json()
-            
+
             if not geo_response.get("results"):
                 return f"Désolé, je n'ai pas trouvé la ville : {location}."
-                
+
             result = geo_response["results"][0]
             lat, lon, nom_ville = result["latitude"], result["longitude"], result["name"]
-            
+
             # Étape B : Météo en direct
             weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
             weather_response = requests.get(weather_url).json()
-            
+
             current = weather_response["current_weather"]
             return f"Météo réelle à {nom_ville} : Il fait {current['temperature']}°C avec un vent de {current['windspeed']} km/h."
         except Exception as e:
