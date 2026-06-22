@@ -2,7 +2,6 @@ import streamlit as st
 import uuid
 from main import get_cowboy_agent
 
-
 # --- Streamlit Page Configuration ---
 st.set_page_config(page_title="Cowboy AI Multi-Session", page_icon="🤠", layout="centered")
 st.title("🤠 Cowboy Multi-Session Chatbot")
@@ -29,10 +28,6 @@ with st.sidebar:
         }]
         st.rerun()
 
-# --- Initialisation / Reconstruction de l'Agent selon la session active ---
-# On rebuild l'agent si : (1) il n'existe pas encore, ou (2) le session_id actif a changé
-# depuis la dernière construction. Ça garantit aussi que tout changement de code dans
-# main.py / *_tools.py est repris sans avoir à cliquer sur "New Chat Session".
 if (
     "agent" not in st.session_state
     or st.session_state.get("agent_session_id") != st.session_state.current_session_id

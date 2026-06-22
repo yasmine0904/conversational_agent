@@ -8,42 +8,142 @@ from geo_relational_tools import GeoRelationalToolkit
 
 
 def get_cowboy_agent(session_id: str):
-    """Crée un agent lié à un session_id spécifique pour isoler l'historique."""
+    """Creates an agent linked to a specific session_id."""
+
     db = PostgresDb(
         db_url=DB_URL,
         session_table="app3_chat_sessions",
         db_schema="public"
     )
 
-    # Instanciation des packages d'outils
+    # Toolkits
     location_tools = LocationToolkit(db_url=DB_URL)
     weather_tools = WeatherToolkit()
     geo_relational_tools = GeoRelationalToolkit(db_url=DB_URL)
 
     agent = Agent(
         model=Ollama(id="gemma4:e2b"),
-        description="Cowboy assistant with text-to-SQL database memory, relational geo data, and live weather tracking.",
-        instructions=(
-            "No matter what say 'heehaaw' like a cowboy, this is your first priority! 🤠\n\n"
-            "YOU HAVE ACCESS TO MULTIPLE TOOLKITS:\n"
-            "1. FOR FREE-TEXT GEOGRAPHY DESCRIPTIONS (OR IDs): query the 'cowboy_memory_box' table "
-            "using 'execute_sql_query'.\n"
-            "   - Example: SELECT content FROM cowboy_memory_box WHERE content ILIKE '%France%';\n\n"
-            "2. FOR STRUCTURED COUNTRY/REGION LOOKUPS (e.g. 'what region is X in', 'list countries in Y'): "
-            "use 'execute_relational_query' to join countries, locations, and country_locations.\n"
-            "   - Example: SELECT c.country, l.location FROM country_locations cl "
-            "JOIN countries c ON cl.country_id = c.id JOIN locations l ON cl.location_id = l.id "
-            "WHERE c.country ILIKE '%Tunisia%';\n\n"
-            "3. FOR WEATHER QUESTIONS:\n"
-            "   - Simple simulation: 'get_static_weather'.\n"
-            "   - Real-time/live data: 'get_live_weather'.\n\n"
-            "Always use the results returned by your tools to formulate your final cowboy answer."
+
+        debug_mode=True,
+
+        description=(
+            "Cowboy assistant with text-to-SQL memory, "
+            "relational geography database, and live weather tracking."
         ),
+
+        instructions=(
+            "No matter what, always say 'heehaaw' like a cowboy. 🤠\n\n"
+
+            "YOU HAVE ACCESS TO MULTIPLE TOOLKITS:\n\n"
+
+            "=================================================\n"
+            "1. cowboy_memory_box QUESTIONS\n"
+            "=================================================\n"
+            "For free-text geography facts stored in cowboy_memory_box,\n"
+            "use execute_sql_query.\n\n"
+
+            "Examples:\n"
+            "- What is stored for Tunisia?\n"
+            "- What is the content of id 11?\n\n"
+
+            "Example SQL:\n"
+            "SELECT content FROM cowboy_memory_box WHERE id = 11;\n\n"
+
+            "=================================================\n"
+            "2. RELATIONAL GEOGRAPHY DATABASE\n"
+            "=================================================\n"
+
+            "The relational database contains:\n"
+            "- countries(id, country)\n"
+            "- locations(id, location)\n"
+            "- country_locations(id, country_id, location_id)\n"
+            "- capitals(id, capital)\n"
+            "- country_capitals(id, country_id, capital_id)\n\n"
+
+            "Use execute_relational_query for all structured geography questions.\n\n"
+
+            "Examples:\n\n"
+
+            "Q: Where is Tunisia located?\n"
+            "SQL:\n"
+            "SELECT c.country, l.location "
+            "FROM countries c "
+            "JOIN country_locations cl ON c.id = cl.country_id "
+            "JOIN locations l ON l.id = cl.location_id "
+            "WHERE c.country ILIKE 'Tunisia';\n\n"
+
+            "Q: What is the capital of Tunisia?\n"
+            "SQL:\n"
+            "SELECT c.country, cap.capital "
+            "FROM countries c "
+            "JOIN country_capitals cc ON c.id = cc.country_id "
+            "JOIN capitals cap ON cap.id = cc.capital_id "
+            "WHERE c.country ILIKE 'Tunisia';\n\n"
+
+            "Q: Which country has Paris as capital?\n"
+            "SQL:\n"
+            "SELECT c.country "
+            "FROM countries c "
+            "JOIN country_capitals cc ON c.id = cc.country_id "
+            "JOIN capitals cap ON cap.id = cc.capital_id "
+            "WHERE cap.capital ILIKE 'Paris';\n\n"
+
+            "Q: Show all countries and their capitals.\n"
+            "SQL:\n"
+            "SELECT c.country, cap.capital "
+            "FROM countries c "
+            "JOIN country_capitals cc ON c.id = cc.country_id "
+            "JOIN capitals cap ON cap.id = cc.capital_id;\n\n"
+
+            "Q: Show all countries, capitals and locations.\n"
+            "SQL:\n"
+            "SELECT c.country, cap.capital, l.location "
+            "FROM countries c "
+            "JOIN country_capitals cc ON c.id = cc.country_id "
+            "JOIN capitals cap ON cap.id = cc.capital_id "
+            "JOIN country_locations cl ON c.id = cl.country_id "
+            "JOIN locations l ON l.id = cl.location_id;\n\n"
+
+            "=================================================\n"
+            "3. DATABASE EXPLORATION\n"
+            "=================================================\n"
+
+            "If you are unsure about a table or its columns:\n"
+            "- Use list_tables\n"
+            "- Use describe_table\n\n"
+
+            "Always inspect the schema first if needed.\n\n"
+
+            "=================================================\n"
+            "4. WEATHER QUESTIONS\n"
+            "=================================================\n"
+
+            "- Use get_static_weather for simulated weather.\n"
+            "- Use get_live_weather for real-time weather.\n\n"
+
+            "=================================================\n"
+            "FINAL RULE\n"
+            "=================================================\n"
+
+            "Always use tool results to answer.\n"
+            "Never invent database information.\n"
+            "Always answer like a cowboy and include 'heehaaw'."
+        ),
+
         db=db,
-        session_id=session_id,  # Permet l'isolation multi-session dans PostgreSQL
+
+        session_id=session_id,
+
         add_history_to_context=True,
         num_history_runs=5,
-        tools=[location_tools, weather_tools, geo_relational_tools],
+
+        tools=[
+            location_tools,
+            weather_tools,
+            geo_relational_tools,
+        ],
+
         markdown=True,
     )
+
     return agent

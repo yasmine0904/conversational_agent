@@ -30,3 +30,15 @@ class LocationToolkit(Toolkit):
                 return "Query results:\n" + "\n".join(str(row) for row in result)
         except Exception as e:
             return f"SQL Execution Error: {str(e)}"
+        
+
+
+
+
+
+
+
+
+
+
+        
